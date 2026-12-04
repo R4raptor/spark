@@ -92,3 +92,21 @@ body[data-pet-mood="sleeping"] #petArt{animation:petSleep 4.2s ease-in-out infin
 @keyframes petWorry{from{transform:translateX(-2px) rotate(-1deg)}to{transform:translateX(2px) rotate(1deg)}}
 @keyframes petCelebrate{0%,100%{transform:translateY(0) scale(1) rotate(0)}30%{transform:translateY(-15px) scale(1.04) rotate(-6deg)}70%{transform:translateY(-10px) scale(1.02) rotate(6deg)}}
 @keyframes petSleep{0%,100%{transform:translateY(2px) scale(1)}50%{transform:translateY(7px) scale(.985)}}
+
+/* Moments: fixed-ratio glass slideshow with blurred image ambience */
+.moment-frame{position:relative;width:100%;aspect-ratio:16/9;min-height:190px;max-height:360px;overflow:hidden;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--accent2) 24%,var(--line));border-radius:18px;background:linear-gradient(135deg,#101827,#17243a);isolation:isolate}
+.moment-frame:before{content:"";position:absolute;inset:-22px;background-image:var(--moment-image);background-position:center;background-size:cover;filter:blur(25px) brightness(.48) saturate(1.2);transform:scale(1.12);z-index:-1}
+.moment-frame:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08111a20,#08111a35);pointer-events:none;z-index:-1}
+.moment-frame .received{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;position:relative;z-index:1}
+.moment-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:22px;text-align:center;color:var(--muted);max-width:360px}
+.moment-empty strong{color:var(--text);font-size:14px}.moment-empty small{font-size:11px;line-height:1.5}
+.moment-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.moment-controls>button{width:38px;height:38px;padding:0;border-radius:50%;font-size:24px;line-height:1;background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid var(--line)}
+.moment-dots{display:flex;justify-content:center;align-items:center;gap:8px;flex:1;flex-wrap:wrap}
+.moment-dot{width:8px;height:8px;padding:0;border-radius:50%;background:#8490a066;min-width:8px}.moment-dot.active{background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+.moment-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.moment-actions button{font-size:11px;padding:9px 15px;background:color-mix(in srgb,var(--accent) 13%,transparent);border:1px solid var(--line);color:var(--text)}
+.moment-actions button:first-child{color:var(--accent2)}
+.moment-caption{text-align:center;color:var(--muted);font-size:10px;margin:9px 0 0;overflow-wrap:anywhere}
+.storage-line{display:none!important}
+@media(max-width:680px){.moment-frame{aspect-ratio:16/9;min-height:190px;max-height:none}.moment-actions button{flex:1}}

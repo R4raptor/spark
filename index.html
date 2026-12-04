@@ -49,7 +49,7 @@
         <label><input type="checkbox" data-show-widget="pet" checked> Desk Pet</label>
         <label><input type="checkbox" data-show-widget="stats" checked> PC Monitor</label>
         <label><input type="checkbox" data-show-widget="music" checked> Music Studio</label>
-        <label><input type="checkbox" data-show-widget="live" checked> Live Screen</label>
+        <label><input type="checkbox" data-show-widget="live" checked> Moments</label>
         <label><input type="checkbox" data-show-widget="deck" checked> Control Deck</label>
       </div>
       <p class="hint">Drag a widget by its ⋮⋮ handle. Layout and theme are saved on this phone.</p>
@@ -74,8 +74,7 @@
           <div class="metric"><span>LOGICAL CORES</span><strong id="coreValue">—</strong><small id="coreDetail">Per-core sampling</small></div>
           <div class="metric"><span>TEMPERATURE</span><strong id="tempValue">N/A</strong><small id="tempDetail">Not exposed on Windows</small></div>
         </div>
-        <div class="storage-line"><strong>Storage devices</strong><span id="storageValue">Waiting for PC stats</span></div>
-        <p class="hint">Chrome provides CPU, memory and storage inventory. Windows CPU/GPU temperature and GPU load are not exposed by these APIs.</p>
+        <p class="hint">CPU and memory readings use Chrome system APIs. Temperature and GPU load are not exposed here.</p>
       </article>
 
       <article class="widget music-widget" data-widget="music" draggable="false">
@@ -96,12 +95,14 @@
       </article>
 
       <article class="widget live-widget" data-widget="live" draggable="false">
-        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">PC → PHONE</span><h2>Live Screen</h2></div><span class="widget-pill">Direct transfer</span></div>
-        <div class="live-frame" id="liveFrame">
-          <div id="liveEmpty"><span class="live-icon">▧</span><strong>Your next wallpaper goes here</strong><small>Send a photo or animated GIF from your PC.</small></div>
-          <img id="received" class="received hidden" alt="Content received from your PC">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">YOUR WALLPAPER COLLECTION</span><h2>✦ Moments</h2></div><span class="widget-pill" id="momentCount">0 moments</span></div>
+        <div class="moment-frame" id="momentFrame">
+          <div id="liveEmpty" class="moment-empty"><span class="live-icon">✧</span><strong>Your moments will live here</strong><small>Choose photos or GIFs from your PC to build a wallpaper slideshow.</small></div>
+          <img id="received" class="received hidden" alt="Selected moment">
         </div>
-        <div class="live-actions"><button id="clearLive" class="secondary">Clear screen</button><span id="receivedMessage" aria-live="polite">No file received yet.</span></div>
+        <div class="moment-controls"><button id="momentPrev" class="secondary" aria-label="Previous moment">‹</button><div id="momentDots" class="moment-dots"></div><button id="momentNext" class="secondary" aria-label="Next moment">›</button></div>
+        <div class="moment-actions"><button id="momentPlay" class="secondary">▶ Play slideshow</button><button id="clearLive" class="secondary">Clear moments</button></div>
+        <p class="moment-caption" id="receivedMessage" aria-live="polite">No moments yet · Send multiple photos or GIFs from your PC</p>
       </article>
 
       <article class="widget deck-widget" data-widget="deck" draggable="false">

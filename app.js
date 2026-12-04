@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { pc:null, channel:null, objectUrl:null, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain", petTouched:false, focusMode:false, currentCpu:null, music:null };
+  const state = { pc:null, channel:null, objectUrl:null, moments:[], momentIndex:0, slideshowTimer:0, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain", petTouched:false, focusMode:false, currentCpu:null, music:null };
   const allowedTypes = new Set(["image/jpeg","image/png","image/webp","image/gif"]);
   const themes = new Set(["midnight","ocean","sunset","matrix","lavender","paper"]);
   function status(value){$("status").textContent=value;}
@@ -11,8 +11,22 @@
   async function decodePacket(value){if(!value||value.length<2)throw new Error("No valid offer data found in this QR.");const bytes=b64UrlToBytes(value.slice(1));let raw=bytes;if(value[0]==="G"){if(!("DecompressionStream" in window))throw new Error("This browser cannot decompress the pairing data.");const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));raw=new Uint8Array(await new Response(stream).arrayBuffer());}else if(value[0]!=="P")throw new Error("Unknown pairing payload format.");return JSON.parse(new TextDecoder().decode(raw));}
   function waitForIce(peer,timeout=45000){return new Promise((resolve,reject)=>{if(peer.iceGatheringState==="complete")return resolve();const onChange=()=>{if(peer.iceGatheringState==="complete"){cleanup();resolve();}};const timer=setTimeout(()=>{cleanup();reject(new Error("LAN ICE gathering timed out. Check phone browser/network permissions, then create a fresh pairing QR."));},timeout);function cleanup(){clearTimeout(timer);peer.removeEventListener("icegatheringstatechange",onChange);}peer.addEventListener("icegatheringstatechange",onChange);});}
   function setTheme(theme,save=true){if(!themes.has(theme))return;document.body.className=`theme-${theme}`;$('phoneTheme').value=theme;if(save){try{localStorage.setItem("deskDisplayTheme",theme);}catch(_){}}}
-  function clearDisplay(){if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;}$('received').removeAttribute("src");$('received').classList.add("hidden");$('liveEmpty').classList.remove("hidden");$('receivedMessage').textContent="No file received yet."; }
-  function displayFile(blob,name){clearDisplay();state.objectUrl=URL.createObjectURL(blob);$('received').src=state.objectUrl;$('received').alt=name||"Received image";$('received').classList.remove("hidden");$('liveEmpty').classList.add("hidden");$('receivedMessage').textContent=name||"";$('received').onerror=()=>{$('receivedMessage').textContent="The received file could not be displayed.";};}
+  function renderMoment(){
+    const items=state.moments;
+    const img=$("received"), empty=$("liveEmpty"), frame=$("momentFrame");
+    $("momentCount").textContent=`${items.length} ${items.length===1?"moment":"moments"}`;
+    $("momentDots").innerHTML="";
+    if(!items.length){img.removeAttribute("src");img.classList.add("hidden");empty.classList.remove("hidden");frame.style.setProperty("--moment-image","none");$("receivedMessage").textContent="No moments yet · Send multiple photos or GIFs from your PC";return;}
+    state.momentIndex=(state.momentIndex+items.length)%items.length;
+    const item=items[state.momentIndex];
+    img.src=item.url;img.alt=item.name;img.classList.remove("hidden");empty.classList.add("hidden");
+    frame.style.setProperty("--moment-image",`url("${item.url}")`);
+    $("receivedMessage").textContent=`${state.momentIndex+1} / ${items.length} · ${item.name}`;
+    items.forEach((_,i)=>{const dot=document.createElement("button");dot.className="moment-dot"+(i===state.momentIndex?" active":"");dot.setAttribute("aria-label",`Show moment ${i+1}`);dot.addEventListener("click",()=>{state.momentIndex=i;renderMoment();});$("momentDots").appendChild(dot);});
+  }
+  function stopSlideshow(){if(state.slideshowTimer){clearInterval(state.slideshowTimer);state.slideshowTimer=0;}$("momentPlay").textContent="▶ Play slideshow";}
+  function clearDisplay(){stopSlideshow();state.moments.forEach(item=>URL.revokeObjectURL(item.url));state.moments=[];state.momentIndex=0;renderMoment();}
+  function displayFile(blob,name){const url=URL.createObjectURL(blob);state.moments.push({url,name:name||"Untitled moment"});state.momentIndex=state.moments.length-1;renderMoment();}
   function sendControl(obj){if(state.channel?.readyState==="open"){try{state.channel.send(JSON.stringify(obj));}catch(_){}}}
   function resetIncoming(){if(state.incoming?.timer)clearTimeout(state.incoming.timer);state.incoming=null;}
   function rejectFile(id,message){sendControl({kind:"file-error",id,message});$('receivedMessage').textContent=message;resetIncoming();}
@@ -44,8 +58,6 @@
     $("coreDetail").textContent=s.cpu?.cores?.length?`${s.cpu.cores.map((v,i)=>`C${i+1} ${v}%`).join(" · ")}`:"Per-core readings unavailable";
     $("tempValue").textContent=s.temperature==null?"N/A":`${Math.round(s.temperature)}°C`;
     $("tempDetail").textContent=s.temperature==null?"Not exposed by this Chrome API on Windows":"Reported by platform";
-    const storage=(s.storage||[]).slice(0,4).map(d=>`${d.name}: ${formatBytes(d.capacity)}`).join(" · ");
-    $("storageValue").textContent=storage||"Storage inventory unavailable";
     $("statsUpdated").textContent="Updated "+new Date(s.sampledAt||Date.now()).toLocaleTimeString();
     state.currentCpu=Number.isFinite(Number(s.cpu?.percent))?Number(s.cpu.percent):null;
     restoreAmbientPetMood();
@@ -249,10 +261,14 @@
   $("petArt").addEventListener("pointerup",()=>petInteraction("tap"));
   $("layoutToggle").addEventListener("click",()=>$("layoutSettings").open=!$("layoutSettings").open);
   $("clearLive").addEventListener("click",()=>{sendControl({kind:"clear"});clearDisplay();});
+  $("momentPrev").addEventListener("click",()=>{if(state.moments.length){state.momentIndex=(state.momentIndex-1+state.moments.length)%state.moments.length;renderMoment();}});
+  $("momentNext").addEventListener("click",()=>{if(state.moments.length){state.momentIndex=(state.momentIndex+1)%state.moments.length;renderMoment();}});
+  $("momentPlay").addEventListener("click",()=>{if(state.slideshowTimer){stopSlideshow();return;}if(state.moments.length<2){$("receivedMessage").textContent="Add at least two moments to play a slideshow.";return;}$("momentPlay").textContent="Ⅱ Pause slideshow";state.slideshowTimer=setInterval(()=>{state.momentIndex=(state.momentIndex+1)%state.moments.length;renderMoment();},5000);$("momentPlay").textContent="Ⅱ Pause slideshow";});
+  renderMoment();
   setupWidgetLayout();
   setPetMood("sleeping","Zzz… Taking a little desk nap.");
   try{const pets=Number(localStorage.getItem("ddPetCount")||0);$("petCount").textContent=`${pets} pets`;$("petLevel").textContent=`Lv. ${1+Math.floor(pets/20)}`;}catch(_){}
   try{const saved=localStorage.getItem("deskDisplayTheme");setTheme(themes.has(saved)?saved:"midnight",false);}catch(_){setTheme("midnight",false);}
   updateClock();state.clockTimer=setInterval(updateClock,1000);start();
-  window.addEventListener("beforeunload",()=>{clearInterval(state.clockTimer);if(state.frameTimer)clearInterval(state.frameTimer);resetIncoming();if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.pc?.close();});
+  window.addEventListener("beforeunload",()=>{clearInterval(state.clockTimer);if(state.frameTimer)clearInterval(state.frameTimer);resetIncoming();if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.moments.forEach(item=>URL.revokeObjectURL(item.url));state.pc?.close();});
 })();
