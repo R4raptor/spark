@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1018">
+  <title>Desk Display — Webcam QR Scanner</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0c1018;color:#f3f5fb;font:15px/1.5 system-ui,Arial,sans-serif;display:grid;place-items:center;padding:18px}.card{width:min(100%,760px);background:#171d2b;border:1px solid #344057;border-radius:18px;padding:22px}h1{margin:0 0 8px;font-size:22px}p{color:#aab3c5}.actions{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:9px;background:#8b7cff;color:white;font-weight:700;padding:12px 16px;cursor:pointer}button.secondary{background:#30394b}button:disabled{opacity:.5;cursor:not-allowed}video{display:block;width:100%;max-height:62vh;object-fit:contain;background:#05070b;border-radius:12px;margin-top:16px}#status{margin-top:12px;font-size:14px;color:#d2d9e8}#progress{font-weight:700;color:#8ee6b5}small{color:#8793aa}.hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Desk Display — QR scanner</h1>
+    <p>Allow camera access, then point the laptop webcam at the rotating answer QR displayed on your phone. Keep the phone steady until all frames are collected.</p>
+    <div class="actions"><button id="start">Start camera</button><button id="stop" class="secondary" disabled>Stop camera</button></div>
+    <video id="video" playsinline muted></video>
+    <div id="status" role="status">Waiting to start camera…</div>
+    <div id="progress"></div>
+    <p><small>This scanner page uses jsQR in the browser. The decoded QR frame is sent to the installed Desk Display extension on this PC. No image or video is uploaded.</small></p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script>
+  (()=>{
+    "use strict";
+    const $=id=>document.getElementById(id);
+    const sessionId=new URLSearchParams(location.hash.slice(1)).get("session");
+    let stream=null,raf=0,busy=false,lastPayload="",lastSentAt=0,frameCount=0;
+    const canvas=document.createElement("canvas");
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    const framePattern=/^DD3\|([a-f0-9-]{36})\|(\d{1,2})\|(\d{1,2})\|([A-Za-z0-9_-]+)$/i;
+    function say(text){$("status").textContent=text;}
+    function sendFrame(raw,match){
+      window.postMessage({type:"DESK_DISPLAY_QR_FRAME",sessionId:match[1],payload:raw},location.origin);
+      frameCount++;
+      $("progress").textContent=`Frames detected: ${frameCount} · latest ${match[2]}/${match[3]}`;
+      say("QR frame decoded and sent to Desk Display. Keep scanning while the phone rotates the next frame.");
+    }
+    async function start(){
+      try{
+        if(!sessionId||!/^[a-f0-9-]{36}$/i.test(sessionId))throw new Error("Missing or invalid pairing session. Reopen the scanner from the PC extension.");
+        if(typeof window.jsQR!=="function")throw new Error("jsQR library failed to load. Check internet access and reload this page.");
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open this page in a current Chrome browser over HTTPS.");
+        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}}});
+        const video=$("video");video.srcObject=stream;await video.play();
+        $("start").disabled=true;$("stop").disabled=false;say("Camera active. Point it at the phone's answer QR.");
+        const loop=()=>{
+          if(!stream)return;
+          if(!busy&&video.readyState>=2&&video.videoWidth>0){
+            busy=true;
+            try{
+              const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
+              canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+              canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+              ctx.drawImage(video,0,0,canvas.width,canvas.height);
+              const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
+              const result=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:"attemptBoth"});
+              if(result?.data){
+                const raw=result.data.trim(),match=framePattern.exec(raw),now=Date.now();
+                if(match&&match[1].toLowerCase()===sessionId.toLowerCase()&&(raw!==lastPayload||now-lastSentAt>3500)){
+                  lastPayload=raw;lastSentAt=now;sendFrame(raw,match);
+                }
+              }
+            }catch(error){say("Scanner error: "+error.message);}finally{busy=false;}
+          }
+          raf=requestAnimationFrame(loop);
+        };
+        raf=requestAnimationFrame(loop);
+      }catch(error){say(error.message||String(error));stop();}
+    }
+    function stop(){if(raf)cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}$("video").srcObject=null;$("start").disabled=false;$("stop").disabled=true;}
+    $("start").addEventListener("click",start);
+    $("stop").addEventListener("click",()=>{stop();say("Camera stopped.");});
+    window.addEventListener("pagehide",stop);
+  })();
+  </script>
+</body>
+</html>
