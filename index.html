@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c1018">
-  <title>Desk Display · Companion</title>
+  <meta name="application-version" content="4.3.0">
+  <title>Desk Display · Companion v4.3</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-midnight">
@@ -41,11 +42,7 @@
       </label>
       <button id="layoutToggle" class="small-btn">Appearance Lab</button>
       <button id="focusLayoutToggle" class="small-btn" aria-pressed="false">◎ Focus layout</button>
-      <button id="fitMode" class="small-btn">Fit: Contain</button>
     </div>
-    <nav class="section-nav" aria-label="Dashboard sections">
-      <a href="#widget-pet">Pet</a><a href="#widget-stats">System</a><a href="#widget-music">Music</a><a href="#widget-live">Moments</a><a href="#widget-deck">Launch</a>
-    </nav>
 
     <details id="layoutSettings" class="layout-settings">
       <summary>Appearance Lab · show, hide and reorder sections</summary>
@@ -101,7 +98,7 @@
       <article class="widget live-widget" id="widget-live" data-widget="live" draggable="false">
         <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">YOUR WALLPAPER COLLECTION</span><h2>✦ Moments</h2></div><span class="widget-pill" id="momentCount">0 moments</span></div>
         <div class="moment-frame" id="momentFrame">
-          <div id="liveEmpty" class="moment-empty"><span class="live-icon">✧</span><strong>Your moments will live here</strong><small>Choose photos or GIFs from your PC to build a wallpaper slideshow.</small></div>
+          <div id="liveEmpty" class="moment-empty"><span class="live-icon">✧</span><strong>Your moments live here</strong><small>Send photos or GIFs from your PC to build your slideshow.</small></div>
           <img id="received" class="received hidden" alt="Selected moment">
         </div>
         <div class="moment-controls"><button id="momentPrev" class="secondary" aria-label="Previous moment">‹</button><div id="momentDots" class="moment-dots"></div><button id="momentNext" class="secondary" aria-label="Next moment">›</button></div>
@@ -123,7 +120,7 @@
     </div>
   </section>
 </main>
-<footer>Desk Display · Direct LAN connection · Your files stay between your devices</footer>
+<footer>Desk Display v4.3.0 · Direct LAN connection · Your files stay between your devices</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>
 </body>

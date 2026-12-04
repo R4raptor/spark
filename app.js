@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { pc:null, channel:null, objectUrl:null, moments:[], momentIndex:0, slideshowTimer:0, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain", petTouched:false, focusMode:false, currentCpu:null, music:null };
+  const state = { pc:null, channel:null, objectUrl:null, moments:[], momentIndex:0, slideshowTimer:0, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, petTouched:false, focusMode:false, currentCpu:null, music:null };
   const allowedTypes = new Set(["image/jpeg","image/png","image/webp","image/gif"]);
   const themes = new Set(["midnight","ocean","sunset","matrix","lavender","paper"]);
   function status(value){$("status").textContent=value;}
@@ -10,7 +10,7 @@
   async function encodePacket(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));if("CompressionStream" in window){const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"));return "G"+bytesToB64Url(new Uint8Array(await new Response(stream).arrayBuffer()));}return "P"+bytesToB64Url(raw);}
   async function decodePacket(value){if(!value||value.length<2)throw new Error("No valid offer data found in this QR.");const bytes=b64UrlToBytes(value.slice(1));let raw=bytes;if(value[0]==="G"){if(!("DecompressionStream" in window))throw new Error("This browser cannot decompress the pairing data.");const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));raw=new Uint8Array(await new Response(stream).arrayBuffer());}else if(value[0]!=="P")throw new Error("Unknown pairing payload format.");return JSON.parse(new TextDecoder().decode(raw));}
   function waitForIce(peer,timeout=45000){return new Promise((resolve,reject)=>{if(peer.iceGatheringState==="complete")return resolve();const onChange=()=>{if(peer.iceGatheringState==="complete"){cleanup();resolve();}};const timer=setTimeout(()=>{cleanup();reject(new Error("LAN ICE gathering timed out. Check phone browser/network permissions, then create a fresh pairing QR."));},timeout);function cleanup(){clearTimeout(timer);peer.removeEventListener("icegatheringstatechange",onChange);}peer.addEventListener("icegatheringstatechange",onChange);});}
-  function setTheme(theme,save=true){if(!themes.has(theme))return;document.body.className=`theme-${theme}`;$('phoneTheme').value=theme;if(save){try{localStorage.setItem("deskDisplayTheme",theme);}catch(_){}}}
+  function setTheme(theme,save=true){if(!themes.has(theme))return;for(const name of themes)document.body.classList.remove(`theme-${name}`);document.body.classList.add(`theme-${theme}`);$('phoneTheme').value=theme;if(save){try{localStorage.setItem("deskDisplayTheme",theme);}catch(_){}}}
   function renderMoment(){
     const items=state.moments;
     const img=$("received"), empty=$("liveEmpty"), frame=$("momentFrame");
@@ -261,7 +261,6 @@
   async function goFullscreen(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();if(screen.orientation?.lock&&document.fullscreenElement){try{await screen.orientation.lock("landscape");}catch(_){}}}catch(_){$('receivedMessage').textContent="Use your browser menu to enter fullscreen. Rotate your phone to landscape.";}}
   $('copyAnswer').addEventListener("click",async()=>{try{await navigator.clipboard.writeText(state.answerPayload);$('pairText').textContent="Full answer copied. You can paste it into the PC manual fallback.";}catch(_){$('answerText').focus();$('answerText').select();$('pairText').textContent="Select the answer text and copy it manually.";}});
   $('fullscreen').addEventListener("click",goFullscreen);
-  $('fitMode').addEventListener("click",()=>{state.fit=state.fit==="contain"?"cover":"contain";$('received').classList.toggle("cover",state.fit==="cover");$('fitMode').textContent=`Fit: ${state.fit[0].toUpperCase()+state.fit.slice(1)}`;});
   $('phoneTheme').addEventListener("change",event=>setTheme(event.target.value));
   $('retryInfo').addEventListener("click",()=>alert("With LAN-only two-way QR pairing, refreshing this phone page closes its WebRTC peer. To reconnect, create a fresh pairing QR on the PC and scan it again, then scan the new answer frames. Silent automatic reconnection after a full page refresh requires a signaling channel, which this version intentionally does not use."));
 
