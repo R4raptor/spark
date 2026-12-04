@@ -46,7 +46,7 @@ select{max-width:130px;border:1px solid var(--line);background:var(--panel);colo
 .widget-pill{margin-left:auto;font-size:10px;color:var(--accent2);border:1px solid var(--line);border-radius:99px;padding:5px 8px;white-space:nowrap}
 .pet-level{font-size:10px;border-radius:99px;padding:3px 6px;background:var(--accent);color:#fff;vertical-align:middle}
 .pet-area{position:relative;min-height:180px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,var(--accent)22,transparent 65%);border-radius:15px;overflow:hidden;touch-action:manipulation}
-#petArt{width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 12px 15px #0004);animation:petBob 2.5s ease-in-out infinite;user-select:none;-webkit-user-drag:none;touch-action:manipulation}
+#petArt{width:180px;height:180px;object-fit:contain;filter:drop-shadow(0 12px 15px #0004);animation:petBob 3.4s ease-in-out infinite;user-select:none;-webkit-user-drag:none;touch-action:manipulation;transition:filter .25s,opacity .18s}
 @keyframes petBob{0%,100%{transform:translateY(2px) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
 body[data-pet-mood="happy"] #petArt{animation:petHappy .45s ease-in-out 4}
 @keyframes petHappy{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-15px) rotate(-9deg)}75%{transform:translateY(-12px) rotate(9deg)}}
@@ -80,3 +80,15 @@ footer{text-align:center;padding:12px;color:var(--muted);font-size:10px}
 @media(max-width:680px){main{padding:10px}.dashboard-grid{grid-template-columns:1fr}.widget,.deck-widget{grid-column:span 1}.deck-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboard-toolbar{gap:6px}.toolbar-left{width:100%;margin-bottom:3px}.small-btn{font-size:10px;padding:7px}}
 @media(orientation:landscape) and (min-width:540px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.deck-widget{grid-column:span 2}.pet-area{min-height:150px}#petArt{width:135px;height:135px}.live-frame{min-height:145px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+/* Deskling mood motion: one mascot, pose changes only. */
+body[data-pet-mood="happy"] #petArt{animation:petHappy .48s ease-in-out 4}
+body[data-pet-mood="dancing"] #petArt{animation:petDance .34s ease-in-out infinite alternate}
+body[data-pet-mood="working"] #petArt{animation:petWork 2s ease-in-out infinite}
+body[data-pet-mood="worried"] #petArt{animation:petWorry .7s ease-in-out infinite alternate;filter:drop-shadow(0 0 10px #ff9a72)}
+body[data-pet-mood="celebrating"] #petArt{animation:petCelebrate .42s ease-in-out 5}
+body[data-pet-mood="sleeping"] #petArt{animation:petSleep 4.2s ease-in-out infinite}
+@keyframes petWork{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+@keyframes petWorry{from{transform:translateX(-2px) rotate(-1deg)}to{transform:translateX(2px) rotate(1deg)}}
+@keyframes petCelebrate{0%,100%{transform:translateY(0) scale(1) rotate(0)}30%{transform:translateY(-15px) scale(1.04) rotate(-6deg)}70%{transform:translateY(-10px) scale(1.02) rotate(6deg)}}
+@keyframes petSleep{0%,100%{transform:translateY(2px) scale(1)}50%{transform:translateY(7px) scale(.985)}}

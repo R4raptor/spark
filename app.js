@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const state = { pc:null, channel:null, objectUrl:null, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain" };
+  const state = { pc:null, channel:null, objectUrl:null, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain", petTouched:false, focusMode:false, currentCpu:null, music:null };
   const allowedTypes = new Set(["image/jpeg","image/png","image/webp","image/gif"]);
   const themes = new Set(["midnight","ocean","sunset","matrix","lavender","paper"]);
   function status(value){$("status").textContent=value;}
@@ -47,10 +47,8 @@
     const storage=(s.storage||[]).slice(0,4).map(d=>`${d.name}: ${formatBytes(d.capacity)}`).join(" · ");
     $("storageValue").textContent=storage||"Storage inventory unavailable";
     $("statsUpdated").textContent="Updated "+new Date(s.sampledAt||Date.now()).toLocaleTimeString();
-    const cpu=Number(s.cpu?.percent);
-    if(state.music?.isPlaying)setPetMood("dance","Dancing to your music");
-    else if(Number.isFinite(cpu)&&cpu>=85)setPetMood("hot","A little warm — CPU is busy");
-    else if(!state.petTouched)setPetMood("idle","Tap me to say hello!");
+    state.currentCpu=Number.isFinite(Number(s.cpu?.percent))?Number(s.cpu.percent):null;
+    restoreAmbientPetMood();
   }
   function renderMusic(m){
     state.music=m||null;
@@ -65,8 +63,7 @@
     $("musicSeek").value=duration?Math.round(current/duration*1000):0;
     $("musicSeek").disabled=!duration;
     if(m?.image){$("albumArt").src=m.image;}else{$("albumArt").src="assets/music-placeholder.svg";}
-    if(m?.isPlaying)setPetMood("dance","Dancing to your music");
-    else if(!state.petTouched)setPetMood("idle","Tap me to say hello!");
+    restoreAmbientPetMood();
   }
   function sendMusic(command,value){
     if(state.channel?.readyState==="open")sendControl({kind:"music-command",command,value});
@@ -79,10 +76,35 @@
     }else $("deckStatus").textContent="Connect the PC before using Control Deck.";
   }
   let petTimeout=0;
+  const petPose = {
+    idle:       { file:"sleeping", label:"Sleeping", alt:"Deskling curled up asleep" },
+    sleeping:   { file:"sleeping", label:"Sleeping", alt:"Deskling curled up asleep" },
+    happy:      { file:"happy", label:"Happy", alt:"Deskling smiling with raised paws" },
+    dance:      { file:"dancing", label:"Dancing", alt:"Deskling dancing to music" },
+    dancing:    { file:"dancing", label:"Dancing", alt:"Deskling dancing to music" },
+    working:    { file:"working", label:"Working", alt:"Deskling focused at a tiny laptop" },
+    focused:    { file:"working", label:"Working", alt:"Deskling focused at a tiny laptop" },
+    hot:        { file:"worried", label:"Worried", alt:"Deskling looking worried" },
+    worried:    { file:"worried", label:"Worried", alt:"Deskling looking worried" },
+    celebration:{ file:"celebrating", label:"Celebrating", alt:"Deskling cheering with raised paws" },
+    celebrating:{ file:"celebrating", label:"Celebrating", alt:"Deskling cheering with raised paws" }
+  };
   function setPetMood(mood,line){
-    document.body.dataset.petMood=mood;
-    $("petMood").textContent=mood.charAt(0).toUpperCase()+mood.slice(1);
+    const pose=petPose[mood]||petPose.sleeping;
+    document.body.dataset.petMood=pose.file;
+    const image=$("petArt");
+    const nextSrc=`assets/deskling-${pose.file}.png`;
+    if(image && image.getAttribute("src")!==nextSrc) image.setAttribute("src",nextSrc);
+    if(image) image.alt=pose.alt;
+    $("petMood").textContent=pose.label;
     if(line)$("petLine").textContent=line;
+  }
+  function restoreAmbientPetMood(){
+    if(state.petTouched)return;
+    if(state.focusMode){setPetMood("working","On a focus mission with you.");return;}
+    if(state.music?.isPlaying){setPetMood("dance","Dancing to your music");return;}
+    if(Number.isFinite(state.currentCpu)&&state.currentCpu>=85){setPetMood("worried","Your PC is working hard.");return;}
+    setPetMood("sleeping","Zzz… Taking a little desk nap.");
   }
   function petInteraction(action){
     state.petTouched=true;
@@ -91,13 +113,13 @@
     localStorage.setItem("ddPetCount",String(count));
     $("petCount").textContent=`${count} ${count===1?"pet":"pets"}`;
     $("petLevel").textContent=`Lv. ${1+Math.floor(count/20)}`;
-    setPetMood("happy",action==="snack"?"Yum! Thanks for the snack!":"Purr! That feels nice!");
+    setPetMood(action==="snack"?"celebrating":"happy",action==="snack"?"Yum! Thanks for the snack!":"Purr! That feels nice!");
     $("petSparkles").classList.remove("sparkle");
     void $("petSparkles").offsetWidth;
     $("petSparkles").classList.add("sparkle");
     sendControl({kind:"pet-interaction",action});
     clearTimeout(petTimeout);
-    petTimeout=setTimeout(()=>{state.petTouched=false;if(state.music?.isPlaying)setPetMood("dance","Dancing to your music");else setPetMood("idle","Tap me to say hello!");},2600);
+    petTimeout=setTimeout(()=>{state.petTouched=false;restoreAmbientPetMood();},2600);
   }
   function saveWidgetOrder(){
     const order=[...$("dashboardGrid").querySelectorAll(".widget")].map(x=>x.dataset.widget);
@@ -218,10 +240,17 @@
   document.querySelectorAll("[data-deck]").forEach(button=>button.addEventListener("click",()=>sendDeck(button.dataset.deck)));
   $("petButton").addEventListener("click",()=>petInteraction("tap"));
   $("feedPet").addEventListener("click",()=>petInteraction("snack"));
+  $("focusPet").addEventListener("click",()=>{
+    state.focusMode=!state.focusMode;
+    $("focusPet").textContent=state.focusMode?"◎ End focus":"◎ Focus";
+    state.petTouched=false;
+    restoreAmbientPetMood();
+  });
   $("petArt").addEventListener("pointerup",()=>petInteraction("tap"));
   $("layoutToggle").addEventListener("click",()=>$("layoutSettings").open=!$("layoutSettings").open);
   $("clearLive").addEventListener("click",()=>{sendControl({kind:"clear"});clearDisplay();});
   setupWidgetLayout();
+  setPetMood("sleeping","Zzz… Taking a little desk nap.");
   try{const pets=Number(localStorage.getItem("ddPetCount")||0);$("petCount").textContent=`${pets} pets`;$("petLevel").textContent=`Lv. ${1+Math.floor(pets/20)}`;}catch(_){}
   try{const saved=localStorage.getItem("deskDisplayTheme");setTheme(themes.has(saved)?saved:"midnight",false);}catch(_){setTheme("midnight",false);}
   updateClock();state.clockTimer=setInterval(updateClock,1000);start();
