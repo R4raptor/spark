@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const state = { pc:null, channel:null, objectUrl:null, incoming:null, answerPayload:"", sessionId:null, frameTimer:0, clockTimer:0, maxFileBytes:20*1024*1024, fit:"contain" };
   const allowedTypes = new Set(["image/jpeg","image/png","image/webp","image/gif"]);
-  const themes = new Set(["midnight","ocean","sunset","matrix"]);
+  const themes = new Set(["midnight","ocean","sunset","matrix","lavender","paper"]);
   function status(value){$("status").textContent=value;}
   function bytesToB64Url(bytes){let b="";const step=0x6000;for(let i=0;i<bytes.length;i+=step)b+=String.fromCharCode(...bytes.subarray(i,Math.min(i+step,bytes.length)));return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
   function b64UrlToBytes(value){const s=value.replace(/-/g,"+").replace(/_/g,"/");const p=s+"=".repeat((4-s.length%4)%4);const b=atob(p);const out=new Uint8Array(b.length);for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
@@ -11,11 +11,136 @@
   async function decodePacket(value){if(!value||value.length<2)throw new Error("No valid offer data found in this QR.");const bytes=b64UrlToBytes(value.slice(1));let raw=bytes;if(value[0]==="G"){if(!("DecompressionStream" in window))throw new Error("This browser cannot decompress the pairing data.");const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));raw=new Uint8Array(await new Response(stream).arrayBuffer());}else if(value[0]!=="P")throw new Error("Unknown pairing payload format.");return JSON.parse(new TextDecoder().decode(raw));}
   function waitForIce(peer,timeout=45000){return new Promise((resolve,reject)=>{if(peer.iceGatheringState==="complete")return resolve();const onChange=()=>{if(peer.iceGatheringState==="complete"){cleanup();resolve();}};const timer=setTimeout(()=>{cleanup();reject(new Error("LAN ICE gathering timed out. Check phone browser/network permissions, then create a fresh pairing QR."));},timeout);function cleanup(){clearTimeout(timer);peer.removeEventListener("icegatheringstatechange",onChange);}peer.addEventListener("icegatheringstatechange",onChange);});}
   function setTheme(theme,save=true){if(!themes.has(theme))return;document.body.className=`theme-${theme}`;$('phoneTheme').value=theme;if(save){try{localStorage.setItem("deskDisplayTheme",theme);}catch(_){}}}
-  function clearDisplay(){if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;}$('received').removeAttribute("src");$('received').classList.add("hidden");$('welcome').classList.remove("hidden");$('receivedMessage').textContent="";}
-  function displayFile(blob,name){clearDisplay();state.objectUrl=URL.createObjectURL(blob);$('received').src=state.objectUrl;$('received').alt=name||"Received image";$('received').classList.remove("hidden");$('welcome').classList.add("hidden");$('receivedMessage').textContent=name||"";$('received').onerror=()=>{$('receivedMessage').textContent="The received file could not be displayed.";};}
+  function clearDisplay(){if(state.objectUrl){URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;}$('received').removeAttribute("src");$('received').classList.add("hidden");$('liveEmpty').classList.remove("hidden");$('receivedMessage').textContent="No file received yet."; }
+  function displayFile(blob,name){clearDisplay();state.objectUrl=URL.createObjectURL(blob);$('received').src=state.objectUrl;$('received').alt=name||"Received image";$('received').classList.remove("hidden");$('liveEmpty').classList.add("hidden");$('receivedMessage').textContent=name||"";$('received').onerror=()=>{$('receivedMessage').textContent="The received file could not be displayed.";};}
   function sendControl(obj){if(state.channel?.readyState==="open"){try{state.channel.send(JSON.stringify(obj));}catch(_){}}}
   function resetIncoming(){if(state.incoming?.timer)clearTimeout(state.incoming.timer);state.incoming=null;}
   function rejectFile(id,message){sendControl({kind:"file-error",id,message});$('receivedMessage').textContent=message;resetIncoming();}
+
+  function formatBytes(n){
+    if(!Number.isFinite(n)||n<=0)return "0 B";
+    const u=["B","KB","MB","GB","TB"];let i=0,v=n;
+    while(v>=1024&&i<u.length-1){v/=1024;i++;}
+    return `${v.toFixed(i?1:0)} ${u[i]}`;
+  }
+  function formatTime(seconds){
+    if(!Number.isFinite(seconds)||seconds<0)return "0:00";
+    const s=Math.floor(seconds),m=Math.floor(s/60),r=String(s%60).padStart(2,"0");
+    return `${m}:${r}`;
+  }
+  function setMeter(id,value){
+    const v=Number.isFinite(value)?Math.max(0,Math.min(100,value)):0;
+    $(id).style.width=`${v}%`;
+  }
+  function renderPcStats(s){
+    if(!s)return;
+    $("cpuValue").textContent=s.cpu?.percent==null?"Sampling…":`${s.cpu.percent}%`;
+    $("cpuModel").textContent=s.cpu?.model||"CPU data unavailable";
+    setMeter("cpuMeter",s.cpu?.percent);
+    $("ramValue").textContent=s.memory?.percent==null?"—":`${s.memory.percent}%`;
+    $("ramDetail").textContent=s.memory?`${formatBytes(s.memory.used)} used / ${formatBytes(s.memory.total)}`:"Physical memory unavailable";
+    setMeter("ramMeter",s.memory?.percent);
+    $("coreValue").textContent=s.cpu?.logicalCores??"—";
+    $("coreDetail").textContent=s.cpu?.cores?.length?`${s.cpu.cores.map((v,i)=>`C${i+1} ${v}%`).join(" · ")}`:"Per-core readings unavailable";
+    $("tempValue").textContent=s.temperature==null?"N/A":`${Math.round(s.temperature)}°C`;
+    $("tempDetail").textContent=s.temperature==null?"Not exposed by this Chrome API on Windows":"Reported by platform";
+    const storage=(s.storage||[]).slice(0,4).map(d=>`${d.name}: ${formatBytes(d.capacity)}`).join(" · ");
+    $("storageValue").textContent=storage||"Storage inventory unavailable";
+    $("statsUpdated").textContent="Updated "+new Date(s.sampledAt||Date.now()).toLocaleTimeString();
+    const cpu=Number(s.cpu?.percent);
+    if(state.music?.isPlaying)setPetMood("dance","Dancing to your music");
+    else if(Number.isFinite(cpu)&&cpu>=85)setPetMood("hot","A little warm — CPU is busy");
+    else if(!state.petTouched)setPetMood("idle","Tap me to say hello!");
+  }
+  function renderMusic(m){
+    state.music=m||null;
+    $("musicSite").textContent=m?.available?(m.site||"Player"):"No player";
+    $("trackTitle").textContent=m?.available?(m.title||"Unknown track"):"Open a supported music tab on your PC";
+    $("trackArtist").textContent=m?.available?(m.artist||"Now playing"):(m?.reason||"YouTube · YouTube Music · Spotify · SoundCloud");
+    $("playPause").textContent=m?.isPlaying?"Ⅱ":"▶";
+    $("visualizer").classList.toggle("playing",!!m?.isPlaying);
+    $("musicCurrent").textContent=formatTime(m?.currentTime||0);
+    $("musicDuration").textContent=formatTime(m?.duration||0);
+    const duration=Number(m?.duration)||0,current=Number(m?.currentTime)||0;
+    $("musicSeek").value=duration?Math.round(current/duration*1000):0;
+    $("musicSeek").disabled=!duration;
+    if(m?.image){$("albumArt").src=m.image;}else{$("albumArt").src="assets/music-placeholder.svg";}
+    if(m?.isPlaying)setPetMood("dance","Dancing to your music");
+    else if(!state.petTouched)setPetMood("idle","Tap me to say hello!");
+  }
+  function sendMusic(command,value){
+    if(state.channel?.readyState==="open")sendControl({kind:"music-command",command,value});
+    else $("musicHelp").textContent="Connect the PC first to control music.";
+  }
+  function sendDeck(action){
+    if(state.channel?.readyState==="open"){
+      sendControl({kind:"deck-action",action});
+      $("deckStatus").textContent="Action sent to your PC.";
+    }else $("deckStatus").textContent="Connect the PC before using Control Deck.";
+  }
+  let petTimeout=0;
+  function setPetMood(mood,line){
+    document.body.dataset.petMood=mood;
+    $("petMood").textContent=mood.charAt(0).toUpperCase()+mood.slice(1);
+    if(line)$("petLine").textContent=line;
+  }
+  function petInteraction(action){
+    state.petTouched=true;
+    let count=Number(localStorage.getItem("ddPetCount")||0);
+    count+=action==="snack"?3:1;
+    localStorage.setItem("ddPetCount",String(count));
+    $("petCount").textContent=`${count} ${count===1?"pet":"pets"}`;
+    $("petLevel").textContent=`Lv. ${1+Math.floor(count/20)}`;
+    setPetMood("happy",action==="snack"?"Yum! Thanks for the snack!":"Purr! That feels nice!");
+    $("petSparkles").classList.remove("sparkle");
+    void $("petSparkles").offsetWidth;
+    $("petSparkles").classList.add("sparkle");
+    sendControl({kind:"pet-interaction",action});
+    clearTimeout(petTimeout);
+    petTimeout=setTimeout(()=>{state.petTouched=false;if(state.music?.isPlaying)setPetMood("dance","Dancing to your music");else setPetMood("idle","Tap me to say hello!");},2600);
+  }
+  function saveWidgetOrder(){
+    const order=[...$("dashboardGrid").querySelectorAll(".widget")].map(x=>x.dataset.widget);
+    localStorage.setItem("ddWidgetOrder",JSON.stringify(order));
+  }
+  function setupWidgetLayout(){
+    const grid=$("dashboardGrid");
+    try{
+      const order=JSON.parse(localStorage.getItem("ddWidgetOrder")||"[]");
+      for(const name of order){const el=grid.querySelector(`[data-widget="${name}"]`);if(el)grid.appendChild(el);}
+    }catch(_){}
+    document.querySelectorAll("[data-show-widget]").forEach(input=>{
+      const name=input.dataset.showWidget;
+      const visible=localStorage.getItem(`ddWidgetVisible_${name}`)!=="false";
+      input.checked=visible;
+      const widget=grid.querySelector(`[data-widget="${name}"]`);
+      if(widget)widget.classList.toggle("widget-hidden",!visible);
+      input.addEventListener("change",()=>{
+        localStorage.setItem(`ddWidgetVisible_${name}`,String(input.checked));
+        widget?.classList.toggle("widget-hidden",!input.checked);
+      });
+    });
+    let dragging=null;
+    grid.querySelectorAll(".widget").forEach(widget=>{
+      const handle=widget.querySelector(".drag-handle");
+      handle.addEventListener("pointerdown",()=>{dragging=widget;widget.classList.add("dragging");});
+      widget.addEventListener("pointermove",event=>{
+        if(!dragging||dragging===widget)return;
+        const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".widget");
+        if(target&&target!==dragging){
+          const rect=target.getBoundingClientRect();
+          const after=event.clientY>rect.top+rect.height/2;
+          grid.insertBefore(dragging,after?target.nextSibling:target);
+        }
+      });
+      const finish=()=>{
+        if(dragging){dragging.classList.remove("dragging");dragging=null;saveWidgetOrder();}
+      };
+      handle.addEventListener("pointerup",finish);
+      handle.addEventListener("pointercancel",finish);
+      handle.addEventListener("lostpointercapture",finish);
+    });
+  }
   function onChannelMessage(event){
     if(typeof event.data==="string"){
       let msg;try{msg=JSON.parse(event.data);}catch(_){return;}
@@ -35,7 +160,7 @@
         displayFile(blob,name);sendControl({kind:"file-complete",id:msg.id,name,bytes:blob.size});
       }else if(msg.kind==="clear"){resetIncoming();clearDisplay();$('receivedMessage').textContent="Display cleared.";}
       else if(msg.kind==="message"&&typeof msg.text==="string"){$('receivedMessage').textContent=msg.text.slice(0,300);}
-      else if(msg.kind==="theme"&&themes.has(msg.theme)){setTheme(msg.theme);}
+      else if(msg.kind==="theme"&&themes.has(msg.theme)){setTheme(msg.theme);}else if(msg.kind==="pc-stats"){renderPcStats(msg.stats);}else if(msg.kind==="music-state"){renderMusic(msg.music);}else if(msg.kind==="music-result"){ $("musicHelp").textContent=msg.ok?"Music command sent.":(msg.message||"Music command failed.");}
       return;
     }
     if(state.incoming&&event.data instanceof ArrayBuffer){
@@ -87,6 +212,17 @@
   $('fitMode').addEventListener("click",()=>{state.fit=state.fit==="contain"?"cover":"contain";$('received').classList.toggle("cover",state.fit==="cover");$('fitMode').textContent=`Fit: ${state.fit[0].toUpperCase()+state.fit.slice(1)}`;});
   $('phoneTheme').addEventListener("change",event=>setTheme(event.target.value));
   $('retryInfo').addEventListener("click",()=>alert("With LAN-only two-way QR pairing, refreshing this phone page closes its WebRTC peer. To reconnect, create a fresh pairing QR on the PC and scan it again, then scan the new answer frames. Silent automatic reconnection after a full page refresh requires a signaling channel, which this version intentionally does not use."));
+
+  document.querySelectorAll("[data-music]").forEach(button=>button.addEventListener("click",()=>sendMusic(button.dataset.music)));
+  $("musicSeek").addEventListener("change",()=>{const duration=Number(state.music?.duration)||0;if(duration)sendMusic("seek",duration*(Number($("musicSeek").value)/1000));});
+  document.querySelectorAll("[data-deck]").forEach(button=>button.addEventListener("click",()=>sendDeck(button.dataset.deck)));
+  $("petButton").addEventListener("click",()=>petInteraction("tap"));
+  $("feedPet").addEventListener("click",()=>petInteraction("snack"));
+  $("petArt").addEventListener("pointerup",()=>petInteraction("tap"));
+  $("layoutToggle").addEventListener("click",()=>$("layoutSettings").open=!$("layoutSettings").open);
+  $("clearLive").addEventListener("click",()=>{sendControl({kind:"clear"});clearDisplay();});
+  setupWidgetLayout();
+  try{const pets=Number(localStorage.getItem("ddPetCount")||0);$("petCount").textContent=`${pets} pets`;$("petLevel").textContent=`Lv. ${1+Math.floor(pets/20)}`;}catch(_){}
   try{const saved=localStorage.getItem("deskDisplayTheme");setTheme(themes.has(saved)?saved:"midnight",false);}catch(_){setTheme("midnight",false);}
   updateClock();state.clockTimer=setInterval(updateClock,1000);start();
   window.addEventListener("beforeunload",()=>{clearInterval(state.clockTimer);if(state.frameTimer)clearInterval(state.frameTimer);resetIncoming();if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.pc?.close();});

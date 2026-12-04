@@ -1,14 +1,125 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1018"><title>Desk Display</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1018">
+  <title>Desk Display</title>
+  <link rel="stylesheet" href="style.css">
+</head>
 <body class="theme-midnight">
-<header><div class="logo">D</div><div class="heading"><strong>Desk Display</strong><small id="status">Preparing LAN connection…</small></div><time id="clock">--:--</time></header>
+<header class="topbar">
+  <div class="logo">D</div>
+  <div class="heading"><strong>Desk Display</strong><small id="status">Preparing LAN connection…</small></div>
+  <time id="clock">--:--</time>
+  <button id="fullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+</header>
 <main>
-<section id="pair" class="pair-card"><h1>Connect to your PC</h1><p>Scan the first QR with your phone. Then scan every rotating answer QR frame using the webcam on your PC.</p><div id="qrcode" aria-label="Rotating WebRTC answer QR frames"></div><div id="frameInfo">Preparing answer…</div><p id="pairText" class="pair-text">Reading connection offer…</p><div class="pair-actions"><button id="copyAnswer" class="secondary" disabled>Copy answer text</button><button id="retryInfo" class="secondary">How to pair again</button></div><details><summary>Show answer text</summary><textarea id="answerText" readonly rows="5"></textarea></details><p class="privacy-note">LAN-only · No STUN · No cloud signaling</p></section>
-<section id="screen" class="screen hidden">
-  <div class="phone-toolbar"><label>Theme <select id="phoneTheme"><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="matrix">Matrix</option></select></label><button id="fullscreen" class="toolbar-btn">Fullscreen</button><button id="fitMode" class="toolbar-btn">Fit: Contain</button></div>
-  <div id="welcome" class="welcome"><div class="orb">D</div><h1>Your desk display</h1><p>Connected. Send an image, GIF or message from your PC.</p><p class="small-note">If this page is refreshed, create a new pairing QR on your PC and scan it again. Serverless pairing cannot silently renegotiate after a full refresh.</p></div>
-  <img id="received" class="received hidden" alt="Content received from your PC">
-  <div id="receivedMessage" class="received-message" aria-live="polite"></div>
-</section>
-</main><footer>Direct local connection · Image/GIF data stays between your devices</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script></body></html>
+  <section id="pair" class="pair-card">
+    <h1>Connect to your PC</h1>
+    <p>Scan the first QR with your phone. Then scan all rotating answer QR frames using the PC webcam.</p>
+    <div id="qrcode" aria-label="Rotating WebRTC answer QR frames"></div>
+    <div id="frameInfo">Preparing answer…</div>
+    <p id="pairText" class="pair-text">Reading connection offer…</p>
+    <div class="pair-actions">
+      <button id="copyAnswer" class="secondary" disabled>Copy answer text</button>
+      <button id="retryInfo" class="secondary">How to pair again</button>
+    </div>
+    <details><summary>Show answer text</summary><textarea id="answerText" readonly rows="5"></textarea></details>
+    <p class="privacy-note">LAN-only · No STUN · No cloud signaling</p>
+  </section>
+
+  <section id="screen" class="screen hidden">
+    <div class="dashboard-toolbar">
+      <div class="toolbar-left"><span class="live-dot"></span><span id="connectedLabel">Connected to your PC</span></div>
+      <label class="theme-control">Theme
+        <select id="phoneTheme">
+          <option value="midnight">Midnight</option><option value="ocean">Ocean</option>
+          <option value="sunset">Sunset</option><option value="matrix">Matrix</option>
+          <option value="lavender">Lavender</option><option value="paper">Paper</option>
+        </select>
+      </label>
+      <button id="layoutToggle" class="small-btn">Customize</button>
+      <button id="fitMode" class="small-btn">Fit: Contain</button>
+    </div>
+
+    <details id="layoutSettings" class="layout-settings">
+      <summary>Dashboard layout · drag widgets to reorder</summary>
+      <div class="visibility-options">
+        <label><input type="checkbox" data-show-widget="pet" checked> Desk Pet</label>
+        <label><input type="checkbox" data-show-widget="stats" checked> PC Monitor</label>
+        <label><input type="checkbox" data-show-widget="music" checked> Music Studio</label>
+        <label><input type="checkbox" data-show-widget="live" checked> Live Screen</label>
+        <label><input type="checkbox" data-show-widget="deck" checked> Control Deck</label>
+      </div>
+      <p class="hint">Drag a widget by its ⋮⋮ handle. Layout and theme are saved on this phone.</p>
+    </details>
+
+    <div id="dashboardGrid" class="dashboard-grid">
+      <article class="widget pet-widget" data-widget="pet" draggable="false">
+        <div class="widget-head"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div><span class="eyebrow">YOUR DESK COMPANION</span><h2>Desk Pet <span class="pet-level" id="petLevel">Lv. 1</span></h2></div><span class="widget-pill" id="petMood">Idle</span></div>
+        <div class="pet-area" id="petArea">
+          <div class="pet-sparkles" id="petSparkles"></div>
+          <img id="petArt" src="assets/deskling.svg" alt="Deskling, your interactive desk pet">
+          <div class="pet-caption"><strong id="petName">Deskling</strong><span id="petLine">Tap me to say hello!</span></div>
+        </div>
+        <div class="pet-actions"><button id="petButton">♡ Pet</button><button id="feedPet" class="secondary">✦ Give a snack</button><span class="pet-count" id="petCount">0 pets</span></div>
+      </article>
+
+      <article class="widget stats-widget" data-widget="stats" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">LIVE FROM YOUR PC</span><h2>PC Monitor</h2></div><span class="widget-pill" id="statsUpdated">Waiting…</span></div>
+        <div class="metric-grid">
+          <div class="metric"><span>CPU</span><strong id="cpuValue">—</strong><div class="meter"><i id="cpuMeter"></i></div><small id="cpuModel">Waiting for PC stats</small></div>
+          <div class="metric"><span>MEMORY</span><strong id="ramValue">—</strong><div class="meter"><i id="ramMeter"></i></div><small id="ramDetail">Physical RAM</small></div>
+          <div class="metric"><span>LOGICAL CORES</span><strong id="coreValue">—</strong><small id="coreDetail">Per-core sampling</small></div>
+          <div class="metric"><span>TEMPERATURE</span><strong id="tempValue">N/A</strong><small id="tempDetail">Not exposed on Windows</small></div>
+        </div>
+        <div class="storage-line"><strong>Storage devices</strong><span id="storageValue">Waiting for PC stats</span></div>
+        <p class="hint">Chrome provides CPU, memory and storage inventory. Windows CPU/GPU temperature and GPU load are not exposed by these APIs.</p>
+      </article>
+
+      <article class="widget music-widget" data-widget="music" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">SUPPORTED BROWSER PLAYER</span><h2>Music Studio</h2></div><span class="widget-pill" id="musicSite">No player</span></div>
+        <div class="music-main">
+          <img id="albumArt" src="assets/music-placeholder.svg" alt="Album artwork">
+          <div class="track-info"><strong id="trackTitle">Open a music tab on your PC</strong><span id="trackArtist">YouTube · YouTube Music · Spotify · SoundCloud</span><div class="visualizer" id="visualizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="music-progress"><span id="musicCurrent">0:00</span><input id="musicSeek" type="range" min="0" max="1000" value="0"><span id="musicDuration">0:00</span></div>
+        <div class="music-controls">
+          <button data-music="previous" aria-label="Previous track">⏮</button>
+          <button data-music="toggle" class="play-button" id="playPause">▶</button>
+          <button data-music="next" aria-label="Next track">⏭</button>
+          <button data-music="volume-down" aria-label="Volume down">－</button>
+          <button data-music="volume-up" aria-label="Volume up">＋</button>
+        </div>
+        <p class="hint" id="musicHelp">Keep a supported music website active in the selected Chrome tab. This does not control standalone Windows players.</p>
+      </article>
+
+      <article class="widget live-widget" data-widget="live" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">PC → PHONE</span><h2>Live Screen</h2></div><span class="widget-pill">Direct transfer</span></div>
+        <div class="live-frame" id="liveFrame">
+          <div id="liveEmpty"><span class="live-icon">▧</span><strong>Your next wallpaper goes here</strong><small>Send a photo or animated GIF from your PC.</small></div>
+          <img id="received" class="received hidden" alt="Content received from your PC">
+        </div>
+        <div class="live-actions"><button id="clearLive" class="secondary">Clear screen</button><span id="receivedMessage" aria-live="polite">No file received yet.</span></div>
+      </article>
+
+      <article class="widget deck-widget" data-widget="deck" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">QUICK ACTIONS</span><h2>Control Deck</h2></div><span class="widget-pill">Touch controls</span></div>
+        <div class="deck-grid">
+          <button data-deck="open-youtube-music"><span>♫</span>YouTube Music</button>
+          <button data-deck="open-spotify"><span>◖</span>Spotify Web</button>
+          <button data-deck="open-github"><span>⌘</span>GitHub</button>
+          <button data-deck="open-vscode"><span>⌁</span>VS Code Web</button>
+          <button data-deck="reload-active"><span>↻</span>Reload active tab</button>
+        </div>
+        <p class="hint" id="deckStatus">Actions open or control supported browser tabs on your PC.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer>Desk Display · Direct LAN connection · Your files stay between your devices</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
