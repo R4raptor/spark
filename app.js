@@ -141,7 +141,8 @@
     const grid=$("dashboardGrid");
     try{
       const order=JSON.parse(localStorage.getItem("ddWidgetOrder")||"[]");
-      for(const name of order){const el=grid.querySelector(`[data-widget="${name}"]`);if(el)grid.appendChild(el);}
+      const known=new Set([...grid.querySelectorAll(".widget")].map(el=>el.dataset.widget));
+      for(const name of order){if(known.has(name)){const el=grid.querySelector(`[data-widget="${name}"]`);if(el)grid.appendChild(el);}}
     }catch(_){}
     document.querySelectorAll("[data-show-widget]").forEach(input=>{
       const name=input.dataset.showWidget;
@@ -150,30 +151,47 @@
       const widget=grid.querySelector(`[data-widget="${name}"]`);
       if(widget)widget.classList.toggle("widget-hidden",!visible);
       input.addEventListener("change",()=>{
-        localStorage.setItem(`ddWidgetVisible_${name}`,String(input.checked));
+        try{localStorage.setItem(`ddWidgetVisible_${name}`,String(input.checked));}catch(_){}
         widget?.classList.toggle("widget-hidden",!input.checked);
       });
     });
     let dragging=null;
-    grid.querySelectorAll(".widget").forEach(widget=>{
-      const handle=widget.querySelector(".drag-handle");
-      handle.addEventListener("pointerdown",()=>{dragging=widget;widget.classList.add("dragging");});
-      widget.addEventListener("pointermove",event=>{
-        if(!dragging||dragging===widget)return;
+    grid.querySelectorAll(".widget .drag-handle").forEach(handle=>{
+      handle.addEventListener("pointerdown",event=>{
+        if(event.button!==0)return;
+        dragging=handle.closest(".widget");
+        dragging?.classList.add("dragging");
+        try{handle.setPointerCapture(event.pointerId);}catch(_){}
+      });
+      handle.addEventListener("pointermove",event=>{
+        if(!dragging)return;
         const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".widget");
-        if(target&&target!==dragging){
-          const rect=target.getBoundingClientRect();
-          const after=event.clientY>rect.top+rect.height/2;
-          grid.insertBefore(dragging,after?target.nextSibling:target);
-        }
+        if(!target||target===dragging||target.parentElement!==grid)return;
+        const rect=target.getBoundingClientRect();
+        const after=event.clientY>rect.top+rect.height/2;
+        grid.insertBefore(dragging,after?target.nextSibling:target);
       });
       const finish=()=>{
-        if(dragging){dragging.classList.remove("dragging");dragging=null;saveWidgetOrder();}
+        if(!dragging)return;
+        dragging.classList.remove("dragging");
+        dragging=null;
+        try{saveWidgetOrder();}catch(_){}
       };
       handle.addEventListener("pointerup",finish);
       handle.addEventListener("pointercancel",finish);
       handle.addEventListener("lostpointercapture",finish);
     });
+    const focusButton=$("focusLayoutToggle");
+    const applyFocus=enabled=>{
+      document.body.classList.toggle("focus-layout",enabled);
+      focusButton?.setAttribute("aria-pressed",String(enabled));
+      if(focusButton)focusButton.textContent=enabled?"◎ Exit focus":"◎ Focus layout";
+      try{localStorage.setItem("ddFocusLayout",String(enabled));}catch(_){}
+    };
+    let savedFocus=false;
+    try{savedFocus=localStorage.getItem("ddFocusLayout")==="true";}catch(_){}
+    applyFocus(savedFocus);
+    focusButton?.addEventListener("click",()=>applyFocus(!document.body.classList.contains("focus-layout")));
   }
   function onChannelMessage(event){
     if(typeof event.data==="string"){
@@ -254,7 +272,7 @@
   $("feedPet").addEventListener("click",()=>petInteraction("snack"));
   $("focusPet").addEventListener("click",()=>{
     state.focusMode=!state.focusMode;
-    $("focusPet").textContent=state.focusMode?"◎ End focus":"◎ Focus";
+    $("focusPet").textContent=state.focusMode?"◎ End pet focus":"◎ Focus";
     state.petTouched=false;
     restoreAmbientPetMood();
   });

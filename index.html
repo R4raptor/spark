@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c1018">
-  <title>Desk Display</title>
+  <title>Desk Display · Companion</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-midnight">
@@ -39,25 +39,29 @@
           <option value="lavender">Lavender</option><option value="paper">Paper</option>
         </select>
       </label>
-      <button id="layoutToggle" class="small-btn">Customize</button>
+      <button id="layoutToggle" class="small-btn">Appearance Lab</button>
+      <button id="focusLayoutToggle" class="small-btn" aria-pressed="false">◎ Focus layout</button>
       <button id="fitMode" class="small-btn">Fit: Contain</button>
     </div>
+    <nav class="section-nav" aria-label="Dashboard sections">
+      <a href="#widget-pet">Pet</a><a href="#widget-stats">System</a><a href="#widget-music">Music</a><a href="#widget-live">Moments</a><a href="#widget-deck">Launch</a>
+    </nav>
 
     <details id="layoutSettings" class="layout-settings">
-      <summary>Dashboard layout · drag widgets to reorder</summary>
+      <summary>Appearance Lab · show, hide and reorder sections</summary>
       <div class="visibility-options">
-        <label><input type="checkbox" data-show-widget="pet" checked> Desk Pet</label>
-        <label><input type="checkbox" data-show-widget="stats" checked> PC Monitor</label>
-        <label><input type="checkbox" data-show-widget="music" checked> Music Studio</label>
+        <label><input type="checkbox" data-show-widget="pet" checked> Little Companion</label>
+        <label><input type="checkbox" data-show-widget="stats" checked> System Pulse</label>
+        <label><input type="checkbox" data-show-widget="music" checked> Sonic Space</label>
         <label><input type="checkbox" data-show-widget="live" checked> Moments</label>
-        <label><input type="checkbox" data-show-widget="deck" checked> Control Deck</label>
+        <label><input type="checkbox" data-show-widget="deck" checked> Quick Launch</label>
       </div>
-      <p class="hint">Drag a widget by its ⋮⋮ handle. Layout and theme are saved on this phone.</p>
+      <p class="hint">Drag a widget by its ⋮⋮ handle. Visibility, order and theme are saved on this phone. Focus layout keeps only Pet, System and Music visible.</p>
     </details>
 
     <div id="dashboardGrid" class="dashboard-grid">
-      <article class="widget pet-widget" data-widget="pet" draggable="false">
-        <div class="widget-head"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div><span class="eyebrow">YOUR DESK COMPANION</span><h2>Desk Pet <span class="pet-level" id="petLevel">Lv. 1</span></h2></div><span class="widget-pill" id="petMood">Idle</span></div>
+      <article class="widget pet-widget" id="widget-pet" data-widget="pet" draggable="false">
+        <div class="widget-head"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div><span class="eyebrow">YOUR DESK COMPANION</span><h2>Little Companion <span class="pet-level" id="petLevel">Lv. 1</span></h2></div><span class="widget-pill" id="petMood">Idle</span></div>
         <div class="pet-area" id="petArea">
           <div class="pet-sparkles" id="petSparkles"></div>
           <img id="petArt" src="assets/deskling-sleeping.png" alt="Deskling, your interactive desk pet">
@@ -66,8 +70,8 @@
         <div class="pet-actions"><button id="petButton">♡ Pet</button><button id="feedPet" class="secondary">✦ Give a snack</button><button id="focusPet" class="secondary">◎ Focus</button><span class="pet-count" id="petCount">0 pets</span></div>
       </article>
 
-      <article class="widget stats-widget" data-widget="stats" draggable="false">
-        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">LIVE FROM YOUR PC</span><h2>PC Monitor</h2></div><span class="widget-pill" id="statsUpdated">Waiting…</span></div>
+      <article class="widget stats-widget" id="widget-stats" data-widget="stats" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">LIVE FROM YOUR PC</span><h2>System Pulse</h2></div><span class="widget-pill" id="statsUpdated">Waiting…</span></div>
         <div class="metric-grid">
           <div class="metric"><span>CPU</span><strong id="cpuValue">—</strong><div class="meter"><i id="cpuMeter"></i></div><small id="cpuModel">Waiting for PC stats</small></div>
           <div class="metric"><span>MEMORY</span><strong id="ramValue">—</strong><div class="meter"><i id="ramMeter"></i></div><small id="ramDetail">Physical RAM</small></div>
@@ -77,8 +81,8 @@
         <p class="hint">CPU and memory readings use Chrome system APIs. Temperature and GPU load are not exposed here.</p>
       </article>
 
-      <article class="widget music-widget" data-widget="music" draggable="false">
-        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">SUPPORTED BROWSER PLAYER</span><h2>Music Studio</h2></div><span class="widget-pill" id="musicSite">No player</span></div>
+      <article class="widget music-widget" id="widget-music" data-widget="music" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">SUPPORTED BROWSER PLAYER</span><h2>Sonic Space</h2></div><span class="widget-pill" id="musicSite">No player</span></div>
         <div class="music-main">
           <img id="albumArt" src="assets/music-placeholder.svg" alt="Album artwork">
           <div class="track-info"><strong id="trackTitle">Open a music tab on your PC</strong><span id="trackArtist">YouTube · YouTube Music · Spotify · SoundCloud</span><div class="visualizer" id="visualizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -94,7 +98,7 @@
         <p class="hint" id="musicHelp">Keep a supported music website active in the selected Chrome tab. This does not control standalone Windows players.</p>
       </article>
 
-      <article class="widget live-widget" data-widget="live" draggable="false">
+      <article class="widget live-widget" id="widget-live" data-widget="live" draggable="false">
         <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">YOUR WALLPAPER COLLECTION</span><h2>✦ Moments</h2></div><span class="widget-pill" id="momentCount">0 moments</span></div>
         <div class="moment-frame" id="momentFrame">
           <div id="liveEmpty" class="moment-empty"><span class="live-icon">✧</span><strong>Your moments will live here</strong><small>Choose photos or GIFs from your PC to build a wallpaper slideshow.</small></div>
@@ -105,8 +109,8 @@
         <p class="moment-caption" id="receivedMessage" aria-live="polite">No moments yet · Send multiple photos or GIFs from your PC</p>
       </article>
 
-      <article class="widget deck-widget" data-widget="deck" draggable="false">
-        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">QUICK ACTIONS</span><h2>Control Deck</h2></div><span class="widget-pill">Touch controls</span></div>
+      <article class="widget deck-widget" id="widget-deck" data-widget="deck" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">QUICK ACTIONS</span><h2>Quick Launch</h2></div><span class="widget-pill">Touch controls</span></div>
         <div class="deck-grid">
           <button data-deck="open-youtube-music"><span>♫</span>YouTube Music</button>
           <button data-deck="open-spotify"><span>◖</span>Spotify Web</button>
