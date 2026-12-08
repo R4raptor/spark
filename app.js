@@ -228,10 +228,10 @@
     const chunkSize=320,chunks=[];for(let i=0;i<payload.length;i+=chunkSize)chunks.push(payload.slice(i,i+chunkSize));
     if(chunks.length>40)throw new Error("Answer data is unusually large. Try refreshing both pages and pairing again.");
     const frames=chunks.map((chunk,index)=>`DD3|${sessionId}|${index+1}|${chunks.length}|${chunk}`);let cursor=0;
-    const render=()=>{$('qrcode').replaceChildren();new QRCode($('qrcode'),{text:frames[cursor],width:300,height:300,correctLevel:QRCode.CorrectLevel.L});$('frameInfo').textContent=`Answer QR ${cursor+1} of ${frames.length} · keep scanning on PC`;cursor=(cursor+1)%frames.length;};
-    render();if(state.frameTimer)clearInterval(state.frameTimer);if(frames.length>1)state.frameTimer=setInterval(render,1300);
+    const render=()=>{$('qrcode').replaceChildren();new QRCode($('qrcode'),{text:frames[cursor],width:300,height:300,correctLevel:QRCode.CorrectLevel.L});const current=cursor+1,total=frames.length,pct=Math.round(current/total*100);$('frameInfo').textContent=`Answer frame ${current} of ${total} · keep the phone steady`;const fill=$('qrProgressFill');if(fill)fill.style.width=`${pct}%`;const bar=document.querySelector('.qr-progress');if(bar)bar.setAttribute('aria-valuenow',String(pct));cursor=(cursor+1)%frames.length;};
+    render();if(state.frameTimer)clearInterval(state.frameTimer);if(frames.length>1)state.frameTimer=setInterval(render,1800);
     state.answerPayload=payload;$('answerText').value=payload;$('copyAnswer').disabled=false;
-    $('pairText').textContent=`Answer ready. The PC scanner will collect ${frames.length} QR frame(s).`;
+    $('pairText').textContent=frames.length===1?'Answer ready. Keep this QR visible while the PC scanner reads it.':`Answer ready. The PC will collect ${frames.length} rotating frames automatically. Keep this screen visible.`;
   }
   async function start(){
     try{

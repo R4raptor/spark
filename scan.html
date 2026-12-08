@@ -25,16 +25,17 @@
     "use strict";
     const $=id=>document.getElementById(id);
     const sessionId=new URLSearchParams(location.hash.slice(1)).get("session");
-    let stream=null,raf=0,busy=false,lastPayload="",lastSentAt=0,frameCount=0;
+    let stream=null,raf=0,busy=false,lastPayload="",lastSentAt=0;const receivedFrames=new Set();
     const canvas=document.createElement("canvas");
     const ctx=canvas.getContext("2d",{willReadFrequently:true});
     const framePattern=/^DD3\|([a-f0-9-]{36})\|(\d{1,2})\|(\d{1,2})\|([A-Za-z0-9_-]+)$/i;
     function say(text){$("status").textContent=text;}
     function sendFrame(raw,match){
       window.postMessage({type:"DESK_DISPLAY_QR_FRAME",sessionId:match[1],payload:raw},location.origin);
-      frameCount++;
-      $("progress").textContent=`Frames detected: ${frameCount} · latest ${match[2]}/${match[3]}`;
-      say("QR frame decoded and sent to Desk Display. Keep scanning while the phone rotates the next frame.");
+      receivedFrames.add(Number(match[2]));
+      const total=Number(match[3]),pct=Math.round(receivedFrames.size/total*100);
+      $("progress").textContent=`Unique frames sent: ${receivedFrames.size}/${total} (${pct}%) · latest ${match[2]}/${match[3]}`;
+      say(receivedFrames.size===total?"All frames have been seen at least once. Waiting for the PC to finish applying the answer…":"Frame decoded. Keep the phone screen steady while the next frame appears.");
     }
     async function start(){
       try{
