@@ -35,14 +35,16 @@
       receivedFrames.add(Number(match[2]));
       const total=Number(match[3]),pct=Math.round(receivedFrames.size/total*100);
       $("progress").textContent=`Unique frames sent: ${receivedFrames.size}/${total} (${pct}%) · latest ${match[2]}/${match[3]}`;
-      say(receivedFrames.size===total?"All frames have been seen at least once. Waiting for the PC to finish applying the answer…":"Frame decoded. Keep the QR centered and sharp while the next frame appears.");
+      say(receivedFrames.size===total?"All frames have been seen at least once. Waiting for the PC to finish applying the answer…":"Frame decoded. Keep the phone parallel to the webcam and the QR centered while the next frame appears.");
     }
     async function start(){
       try{
         if(!sessionId||!/^[a-f0-9-]{36}$/i.test(sessionId))throw new Error("Missing or invalid pairing session. Reopen the scanner from the PC extension.");
         if(typeof window.jsQR!=="function")throw new Error("jsQR library failed to load. Check internet access and reload this page.");
         if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable. Open this page in a current Chrome browser over HTTPS.");
-        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080}}});
+        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}}});
+        const track=stream.getVideoTracks()[0];
+        try{const caps=track.getCapabilities?.()||{};const advanced={};if(Array.isArray(caps.focusMode)&&caps.focusMode.includes("continuous"))advanced.focusMode="continuous";if(Array.isArray(caps.exposureMode)&&caps.exposureMode.includes("continuous"))advanced.exposureMode="continuous";if(Array.isArray(caps.whiteBalanceMode)&&caps.whiteBalanceMode.includes("continuous"))advanced.whiteBalanceMode="continuous";if(Object.keys(advanced).length)await track.applyConstraints({advanced:[advanced]});}catch(_){/* Camera does not expose optional focus controls. */}
         const video=$("video");video.srcObject=stream;await video.play();
         $("start").disabled=true;$("stop").disabled=false;say("Camera active. Point it straight at the phone's large answer QR. Move closer until the code looks sharp.");
         const loop=()=>{
@@ -50,7 +52,7 @@
           if(!busy&&video.readyState>=2&&video.videoWidth>0){
             busy=true;
             try{
-              const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+              const scale=Math.min(1,1600/Math.max(video.videoWidth,video.videoHeight));
               canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
               canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
               ctx.drawImage(video,0,0,canvas.width,canvas.height);
