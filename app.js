@@ -225,13 +225,13 @@
   }
   function showAnswerFrames(payload,sessionId){
     if(!window.QRCode)throw new Error("QR generator did not load. Check internet and reload the phone page.");
-    const chunkSize=32,chunks=[];for(let i=0;i<payload.length;i+=chunkSize)chunks.push(payload.slice(i,i+chunkSize));
-    if(chunks.length>256)throw new Error("Answer data is too large for QR pairing (over 256 frames). Check the network and create a fresh pairing session.");
+    const chunkSize=140,chunks=[];for(let i=0;i<payload.length;i+=chunkSize)chunks.push(payload.slice(i,i+chunkSize));
+    if(chunks.length>64)throw new Error("Answer data is too large for QR pairing. Try refreshing both pages and pairing again.");
     const frames=chunks.map((chunk,index)=>`DD3|${sessionId}|${index+1}|${chunks.length}|${chunk}`);let cursor=0;
-    const render=()=>{$('qrcode').replaceChildren();new QRCode($('qrcode'),{text:frames[cursor],width:520,height:520,correctLevel:QRCode.CorrectLevel.L});const current=cursor+1,total=frames.length,pct=Math.round(current/total*100);$('frameInfo').textContent=`Frame ${current} of ${total} · keep the QR centered and sharp`;const fill=$('qrProgressFill');if(fill)fill.style.width=`${pct}%`;const bar=document.querySelector('.qr-progress');if(bar)bar.setAttribute('aria-valuenow',String(pct));cursor=(cursor+1)%frames.length;};
-    render();if(state.frameTimer)clearInterval(state.frameTimer);if(frames.length>1)state.frameTimer=setInterval(render,2200);
+    const render=()=>{$('qrcode').replaceChildren();new QRCode($('qrcode'),{text:frames[cursor],width:420,height:420,correctLevel:QRCode.CorrectLevel.L});const current=cursor+1,total=frames.length,pct=Math.round(current/total*100);$('frameInfo').textContent=`Frame ${current} of ${total} · hold steady for the PC camera`;const fill=$('qrProgressFill');if(fill)fill.style.width=`${pct}%`;const bar=document.querySelector('.qr-progress');if(bar)bar.setAttribute('aria-valuenow',String(pct));cursor=(cursor+1)%frames.length;};
+    render();if(state.frameTimer)clearInterval(state.frameTimer);if(frames.length>1)state.frameTimer=setInterval(render,2600);
     state.answerPayload=payload;$('answerText').value=payload;$('copyAnswer').disabled=false;
-    $('pairText').textContent=frames.length===1?'Answer ready. Keep this QR visible while the PC scanner reads it.':`Answer ready. The PC will collect ${frames.length} small, easier-to-read QR frames automatically. Keep this screen bright, straight and visible.`;
+    $('pairText').textContent=frames.length===1?'Answer ready. Keep this QR visible while the PC scanner reads it.':`Answer ready. The PC will collect ${frames.length} clearer QR frames automatically. Keep this screen bright and visible.`;
   }
   async function start(){
     try{
