@@ -205,3 +205,37 @@ body.focus-layout #widget-live, body.focus-layout #widget-deck { display:none!im
   html { scroll-behavior:auto; }
   *,*:before,*:after { animation-duration:.01ms!important; animation-iteration-count:1!important; }
 }
+
+
+/* v4.6 Moments hero, reverse sharing, and compact connection health */
+.moments-hero { order:-1; grid-column:1 / -1!important; padding:clamp(15px,2vw,24px); border-color:color-mix(in srgb,var(--accent2) 35%,var(--line)); background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 96%,var(--accent) 4%),color-mix(in srgb,var(--panel) 90%,var(--accent2) 10%)); box-shadow:0 18px 55px #0003, inset 0 1px #ffffff12; }
+.moments-hero .moment-frame { height:clamp(220px,34vw,420px); max-height:420px; }
+.moments-hero .widget-head h2 { font-size:clamp(19px,2vw,25px); }
+.moment-primary-actions button { min-width:112px; }
+.moment-secondary-actions { margin-top:7px; }
+.phone-share-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; padding:10px 12px; border:1px dashed var(--line); border-radius:13px; background:color-mix(in srgb,var(--accent) 7%,transparent); }
+.phone-share-row input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.phone-share-button { display:inline-flex; align-items:center; justify-content:center; border-radius:10px; padding:9px 13px; background:var(--accent); color:white; font-size:11px; font-weight:800; cursor:pointer; }
+.phone-share-row .hint { margin:0; }
+.health-chip { font-size:10px; border:1px solid var(--line); border-radius:99px; padding:4px 8px; color:var(--accent2); background:color-mix(in srgb,var(--accent2) 8%,transparent); }
+.health-chip[data-state="bad"] { color:#ff9b86; }
+@media(max-width:620px){.moments-hero{grid-column:1/-1!important}.moments-hero .moment-frame{height:clamp(200px,58vw,320px)}.moment-primary-actions button{flex:1;min-width:0}.phone-share-row{align-items:flex-start}.phone-share-row .hint{width:100%}}
+@media(orientation:landscape) and (max-height:600px){.moments-hero{grid-column:1/-1!important}.moments-hero .moment-frame{height:clamp(170px,34vw,250px)}}
+
+
+/* v4.6 Moments hero, reverse sharing, and compact connection health */
+.moments-hero { order:-1; grid-column:1 / -1!important; padding:clamp(15px,2vw,24px); border-color:color-mix(in srgb,var(--accent2) 35%,var(--line)); background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 96%,var(--accent) 4%),color-mix(in srgb,var(--panel) 90%,var(--accent2) 10%)); box-shadow:0 18px 55px #0003, inset 0 1px #ffffff12; }
+.moments-hero .moment-frame { height:clamp(220px,34vw,420px); max-height:420px; }
+.moments-hero .widget-head h2 { font-size:clamp(19px,2vw,25px); }
+.moment-primary-actions button { min-width:112px; }
+.moment-secondary-actions { margin-top:7px; }
+.phone-share-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:12px; padding:10px 12px; border:1px dashed var(--line); border-radius:13px; background:color-mix(in srgb,var(--accent) 7%,transparent); }
+.phone-share-row input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.phone-share-button { display:inline-flex; align-items:center; justify-content:center; border-radius:10px; padding:9px 13px; background:var(--accent); color:white; font-size:11px; font-weight:800; cursor:pointer; }
+.phone-share-row .hint { margin:0; }
+.health-chip { font-size:10px; border:1px solid var(--line); border-radius:99px; padding:4px 8px; color:var(--accent2); background:color-mix(in srgb,var(--accent2) 8%,transparent); }
+.health-chip[data-state="bad"] { color:#ff9b86; }
+@media(max-width:620px){.moments-hero{grid-column:1/-1!important}.moments-hero .moment-frame{height:clamp(200px,58vw,320px)}.moment-primary-actions button{flex:1;min-width:0}.phone-share-row{align-items:flex-start}.phone-share-row .hint{width:100%}}
+@media(orientation:landscape) and (max-height:600px){.moments-hero{grid-column:1/-1!important}.moments-hero .moment-frame{height:clamp(170px,34vw,250px)}}
+
+.pet-reward { display:inline-flex; align-items:center; margin-top:3px; padding:4px 8px; border:1px solid color-mix(in srgb,var(--accent2) 35%,var(--line)); border-radius:99px; background:color-mix(in srgb,var(--accent2) 10%,transparent); color:var(--accent2)!important; font-size:9px!important; letter-spacing:.02em; }

@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c1018">
-  <meta name="application-version" content="4.5.1">
-  <title>NEXORA · Phone Companion</title>
+  <meta name="application-version" content="4.6.0">
+  <title>Desk Display · Companion v4.6</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-midnight">
 <header class="topbar">
-  <div class="logo">N</div>
-  <div class="heading"><strong>NEXORA</strong><small id="status">Preparing LAN connection…</small></div>
+  <div class="logo">D</div>
+  <div class="heading"><strong>Desk Display</strong><small id="status">Preparing LAN connection…</small></div>
   <time id="clock">--:--</time>
   <button id="fullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">⛶</button>
 </header>
 <main>
   <section id="pair" class="pair-card">
     <h1>Connect to your PC</h1>
-    <p class="pair-steps"><strong>Step 1:</strong> Scan the QR on your PC with this phone. <strong>Step 2:</strong> Show the rotating answer below to your PC webcam until pairing completes.</p>
+    <p class="pair-steps"><strong>Step 1:</strong> Scan the QR on your PC with this phone. <strong>Step 2:</strong> Keep this page open while the PC scans the answer frames. Both devices must be on the same Wi-Fi.</p>
     <div id="qrcode" aria-label="Rotating WebRTC answer QR frames"></div>
     <div id="frameInfo">Preparing answer…</div><div class="qr-progress" role="progressbar" aria-label="QR sequence position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="qrProgressFill"></span></div><p id="qrTip" class="qr-tip">Keep your phone screen bright and straight toward the PC webcam. Larger, simpler QR frames change automatically; you do not need to tap.</p>
     <p id="pairText" class="pair-text">Reading connection offer…</p>
@@ -27,12 +27,12 @@
       <button id="retryInfo" class="secondary">How to pair again</button>
     </div>
     <details><summary>Show answer text</summary><textarea id="answerText" readonly rows="5"></textarea></details>
-    <p class="privacy-note">LAN-only · No STUN · No cloud signaling</p>
+    <p class="privacy-note">Direct LAN connection · No cloud signaling · Files stay between your devices</p>
   </section>
 
   <section id="screen" class="screen hidden">
     <div class="dashboard-toolbar">
-      <div class="toolbar-left"><span class="live-dot"></span><span id="connectedLabel">Connected to your PC</span></div>
+      <div class="toolbar-left"><span class="live-dot"></span><span id="connectedLabel">Connected to your PC</span><span id="connectionHealth" class="health-chip">Checking link…</span></div>
       <label class="theme-control">Theme
         <select id="phoneTheme">
           <option value="midnight">Midnight</option><option value="ocean">Ocean</option>
@@ -58,11 +58,11 @@
 
     <div id="dashboardGrid" class="dashboard-grid">
       <article class="widget pet-widget" id="widget-pet" data-widget="pet" draggable="false">
-        <div class="widget-head"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div><span class="eyebrow">YOUR DESK COMPANION</span><h2>Little Companion <span class="pet-level" id="petLevel">Lv. 1</span></h2></div><span class="widget-pill" id="petMood">Idle</span></div>
+        <div class="widget-head"><span class="drag-handle" title="Drag to reorder">⋮⋮</span><div><span class="eyebrow">DESKLING EVOLUTION</span><h2>Little Companion <span class="pet-level" id="petLevel">Lv. 1</span></h2></div><span class="widget-pill" id="petMood">Idle</span></div>
         <div class="pet-area" id="petArea">
           <div class="pet-sparkles" id="petSparkles"></div>
           <img id="petArt" src="assets/deskling-sleeping.png" alt="Deskling, your interactive desk pet">
-          <div class="pet-caption"><strong id="petName">Deskling</strong><span id="petLine">Tap me to say hello!</span></div>
+          <div class="pet-caption"><strong id="petName">Deskling</strong><span id="petLine">Tap me to say hello!</span><span id="petReward" class="pet-reward">✦ First steps</span></div>
         </div>
         <div class="pet-actions"><button id="petButton">♡ Pet</button><button id="feedPet" class="secondary">✦ Give a snack</button><button id="focusPet" class="secondary">◎ Focus</button><span class="pet-count" id="petCount">0 pets</span></div>
       </article>
@@ -95,15 +95,17 @@
         <p class="hint" id="musicHelp">Keep a supported music website active in the selected Chrome tab. This does not control standalone Windows players.</p>
       </article>
 
-      <article class="widget live-widget" id="widget-live" data-widget="live" draggable="false">
-        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">YOUR WALLPAPER COLLECTION</span><h2>✦ Moments</h2></div><span class="widget-pill" id="momentCount">0 moments</span></div>
+      <article class="widget live-widget moments-hero" id="widget-live" data-widget="live" draggable="false">
+        <div class="widget-head"><span class="drag-handle">⋮⋮</span><div><span class="eyebrow">YOUR SHARED MEMORY SPACE</span><h2>✦ Moments</h2></div><span class="widget-pill" id="momentCount">0 moments</span></div>
         <div class="moment-frame" id="momentFrame">
           <div id="liveEmpty" class="moment-empty"><span class="live-icon">✧</span><strong>Your moments live here</strong><small>Send photos or GIFs from your PC to build your slideshow.</small></div>
           <img id="received" class="received hidden" alt="Selected moment">
         </div>
         <div class="moment-controls"><button id="momentPrev" class="secondary" aria-label="Previous moment">‹</button><div id="momentDots" class="moment-dots"></div><button id="momentNext" class="secondary" aria-label="Next moment">›</button></div>
-        <div class="moment-actions"><button id="momentPlay" class="secondary">▶ Play slideshow</button><button id="clearLive" class="secondary">Clear moments</button></div>
-        <p class="moment-caption" id="receivedMessage" aria-live="polite">No moments yet · Send multiple photos or GIFs from your PC</p>
+        <div class="moment-actions moment-primary-actions"><button id="momentPlay" class="secondary">▶ Play slideshow</button><button id="dailyMemory" class="secondary">✦ Daily memory</button><button id="momentShuffle" class="secondary">⇄ Shuffle</button><button id="momentSort" class="secondary">↕ Oldest first</button></div>
+        <div class="moment-actions moment-secondary-actions"><button id="momentFavorite" class="secondary" aria-pressed="false">♡ Favourite</button><button id="clearLive" class="secondary">Clear moments</button></div>
+        <div class="phone-share-row"><label class="phone-share-button" for="phoneMomentFiles">＋ Share from phone</label><input id="phoneMomentFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><span id="phoneShareStatus" class="hint">Send photos or GIFs directly to your PC</span></div>
+        <p class="moment-caption" id="receivedMessage" aria-live="polite">No moments yet · Send photos or GIFs from either device</p>
       </article>
 
       <article class="widget deck-widget" id="widget-deck" data-widget="deck" draggable="false">
@@ -120,7 +122,7 @@
     </div>
   </section>
 </main>
-<footer>NEXORA · Direct LAN connection · Your files stay between your devices</footer>
+<footer>Desk Display v4.6.0 · Direct LAN connection · Your files stay between your devices</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>
 </body>
